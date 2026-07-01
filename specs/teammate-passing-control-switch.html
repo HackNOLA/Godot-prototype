@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plan: Teammate Passing &amp; Control Switching</title>
+<style>
+  :root{
+    --bg:#0e1512; --panel:#15201b; --panel2:#1a2820;
+    --ink:#e8efe9; --muted:#8aa093;
+    --green:#3fb27f; --green-dim:#2a7a57;
+    --amber:#f4b400;   /* controlled player */
+    --blue:#4a90d9;    /* teammate */
+    --line:#27392f; --code-bg:#0a100d;
+    --radius:10px;
+    --sans:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:var(--sans); line-height:1.6; font-size:16px;
+  }
+  main{max-width:980px; margin:0 auto; padding:48px 28px 120px}
+  header h1{font-size:2.2rem; line-height:1.15; margin:0 0 12px; letter-spacing:-.02em}
+  header h1::before{content:"⚽ "; }
+  h2{font-size:1.5rem; margin:2.4em 0 .6em; padding-bottom:.3em; border-bottom:1px solid var(--line); letter-spacing:-.01em}
+  h3{font-size:1.18rem; margin:1.6em 0 .4em}
+  h4{font-size:1rem; margin:1.2em 0 .4em; color:var(--green)}
+  p{margin:.6em 0}
+  a{color:var(--green)}
+  code{font-family:var(--mono); font-size:.88em; background:var(--code-bg); padding:.12em .4em; border-radius:5px; border:1px solid var(--line)}
+  pre{background:var(--code-bg); border:1px solid var(--line); border-radius:var(--radius); padding:16px; overflow:auto; font-family:var(--mono); font-size:.82rem; line-height:1.5}
+  pre code{background:none; border:none; padding:0}
+  section{scroll-margin-top:24px}
+
+  details.meta{margin-top:10px; font-size:.85rem; color:var(--muted)}
+  details.meta summary{cursor:pointer; color:var(--green)}
+  details.meta dl{display:grid; grid-template-columns:120px 1fr; gap:4px 14px; margin:10px 0 0; padding:14px; background:var(--panel); border:1px solid var(--line); border-radius:var(--radius)}
+  details.meta dt{color:var(--muted)} details.meta dd{margin:0; font-family:var(--mono); font-size:.8rem; word-break:break-word}
+
+  figure{margin:22px 0; text-align:center}
+  figure img{max-width:100%; height:auto; border:1px solid var(--line); border-radius:var(--radius); display:block; margin:0 auto}
+  figcaption{color:var(--muted); font-size:.85rem; margin-top:8px; font-style:italic}
+  .placeholder{background:var(--panel); border:1px dashed var(--green-dim); border-radius:var(--radius); padding:40px 20px; color:var(--muted); font-family:var(--mono); font-size:.8rem}
+
+  section#purpose, section#problem, section#solution{background:var(--panel); border:1px solid var(--line); border-left:3px solid var(--green); border-radius:var(--radius); padding:18px 22px; margin-top:18px}
+
+  .files ul{list-style:none; padding:0; margin:.4em 0}
+  .files li{padding:7px 0; border-bottom:1px dashed var(--line)}
+  .tag{display:inline-block; font-size:.68rem; font-family:var(--mono); padding:.12em .5em; border-radius:4px; text-transform:uppercase; letter-spacing:.04em; vertical-align:middle; margin-right:6px}
+  .tag.existing{background:rgba(74,144,217,.15); color:var(--blue); border:1px solid var(--blue)}
+  .tag.new{background:rgba(63,178,127,.15); color:var(--green); border:1px solid var(--green-dim)}
+
+  .phase{background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:6px 22px 18px; margin:18px 0}
+  .phase h3{display:flex; align-items:center; gap:10px; flex-wrap:wrap}
+  ul.checklist{list-style:none; padding:0; margin:.3em 0}
+  ul.checklist li{padding:5px 0 5px 4px; border-bottom:1px dashed var(--line)}
+  .status{background:var(--panel2); color:var(--amber); font-weight:700; border-color:var(--green-dim)}
+  .loop{background:rgba(244,180,0,.08); border:1px solid rgba(244,180,0,.35); border-radius:var(--radius); padding:10px 14px; margin:14px 0 4px; font-size:.9rem}
+
+  #validation .loop{background:rgba(63,178,127,.08); border-color:var(--green-dim)}
+  #notes details, #amendments details{background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:10px 16px; margin:10px 0}
+  #notes summary, #amendments summary{cursor:pointer; color:var(--green); font-weight:600}
+  table{width:100%; border-collapse:collapse; margin:14px 0; font-size:.9rem}
+  th,td{text-align:left; padding:8px 10px; border-bottom:1px solid var(--line)}
+  th{color:var(--muted); font-weight:600; font-size:.8rem; text-transform:uppercase; letter-spacing:.03em}
+  .legend{font-size:.8rem; color:var(--muted)}
+  .controlled{color:var(--amber); font-weight:700}
+  .teammate{color:var(--blue); font-weight:700}
+</style>
+</head>
+<body>
+<main>
+
+  <!-- ===== HEADER + UPDATABLE METADATA ===== -->
+  <header>
+    <h1>Teammate Passing &amp; Control Switching</h1>
+    <details class="meta">
+      <summary>Metadata</summary>
+      <dl>
+        <dt>created</dt>      <dd>2026-06-28T00:00:00Z</dd>
+        <dt>modified</dt>     <dd>2026-06-28T00:00:00Z</dd>
+        <dt>commits</dt>      <dd>—</dd>
+        <dt>agent name</dt>   <dd>claude-opus-4-8</dd>
+        <dt>session id</dt>   <dd>ca7e84ce-3505-4750-99bc-7eb5df117001</dd>
+        <dt>back refs</dt>    <dd>famer-soccer-game, godot-character-movement</dd>
+        <dt>forward refs</dt> <dd>—</dd>
+      </dl>
+    </details>
+  </header>
+
+  <figure>
+    <!-- {{HERO_IMAGE: top-down tactical pitch, one amber-highlighted controlled player passing a ball to a blue teammate, control marker arcing between them, minimal blueprint style}} -->
+    <div class="placeholder">HERO_IMAGE — pass the ball, control follows possession (image skipped)</div>
+    <figcaption>Pass the ball, hand off the controller — control follows possession.</figcaption>
+  </figure>
+
+  <!-- ===== PURPOSE / PROBLEM / SOLUTION ===== -->
+  <section id="purpose">
+    <h2>Purpose</h2>
+    <p>Turn the single-player dribble prototype into a <strong>team</strong> sandbox: the human controls one player at a time, can <strong>pass to a teammate</strong>, and on completion of that pass <strong>control switches to the receiver</strong>. Ship a minimal, correct version first (stationary teammates, manual + pass-driven switching), with a clean seam for later AI movement patterns per role (striker / midfielder / defender).</p>
+  </section>
+
+  <section id="problem">
+    <h2>Problem</h2>
+    <p>Today <code>player.gd</code> is a lone <code>CharacterBody3D</code>: it reads input unconditionally, hard-references <code>../Ball</code>, and any node within <code>possess_range</code> steers the ball. There is no concept of multiple players, no notion of "who is the human driving right now," no team, and no way to transfer either the ball or control. Adding a second player today would mean two characters reading the same arrow keys and two controllers fighting over the same ball.</p>
+    <figure>
+      <!-- {{PROBLEM_IMAGE: single lone player wired directly to input and ball, isolated, no team — minimal diagram}} -->
+      <div class="placeholder">PROBLEM_IMAGE — single player hard-wired to input + ball, no team concept</div>
+    </figure>
+  </section>
+
+  <section id="solution">
+    <h2>Solution</h2>
+    <p>Introduce one small arbiter — a <code>GameDirector</code> autoload — that owns three facts: <span class="controlled">which player the human controls</span>, <span class="teammate">who is on each team</span>, and where the ball is. Players become a reusable <code>player.tscn</code> scene whose input is <em>gated</em> on a <code>is_human</code> flag the director toggles. Passing becomes: pick the best teammate in a forward cone, impulse the ball at them, mark them as the <em>pending receiver</em>; when the ball rolls into their <code>possess_range</code>, the director flips control (and the camera target) to them. Only the active possessor steers the ball, so there is never a tug-of-war. AI movement is a later, additive layer — off-ball players just ask the director for a target position.</p>
+    <figure>
+      <!-- {{SOLUTION_IMAGE: architecture — GameDirector autoload at center connected to Player A (controlled, amber), Player B (teammate, blue), Ball, and Camera; arrows show control + possession; minimal blueprint}} -->
+      <div class="placeholder">SOLUTION_IMAGE — GameDirector arbitrates control, possession, camera (image skipped)</div>
+      <figcaption>One arbiter (<code>GameDirector</code>) owns control, possession, and the camera target; players only act when granted.</figcaption>
+    </figure>
+  </section>
+
+  <!-- ===== RELEVANT FILES ===== -->
+  <section id="files" class="files">
+    <h2>Relevant Files</h2>
+
+    <h3>Existing Files</h3>
+    <ul>
+      <li><span class="tag existing">existing</span> <code>scripts/player.gd</code> — refactor: gate input on <code>is_human</code>, steer ball only when this player is the director's possessor, add pass action, expose <code>team</code>/<code>role</code>.</li>
+      <li><span class="tag existing">existing</span> <code>scripts/chase_camera.gd</code> — let the director retarget it at runtime (the <code>target</code> follows the controlled player).</li>
+      <li><span class="tag existing">existing</span> <code>scripts/ball.gd</code> — on respawn, tell the director to clear possession / pending receiver (avoid a stale switch).</li>
+      <li><span class="tag existing">existing</span> <code>scenes/stickman_ground.tscn</code> — swap the embedded Player for an instance of <code>player.tscn</code>, add 1–2 teammate instances, wire the camera.</li>
+      <li><span class="tag existing">existing</span> <code>project.godot</code> — register the <code>GameDirector</code> autoload and the <code>pass</code> + <code>switch_player</code> input actions.</li>
+    </ul>
+
+    <h3>New Files</h3>
+    <ul>
+      <li><span class="tag new">new</span> <code>scenes/player.tscn</code> — reusable player: <code>CharacterBody3D</code> + StickMan mesh + <code>AnimationTree</code> + collision + <code>player.gd</code>. Instanced once per player.</li>
+      <li><span class="tag new">new</span> <code>scripts/game_director.gd</code> — autoload arbiter: registry of players (by team), the controlled player, the possessor, the pending receiver, control/camera switching, and best-pass-target selection.</li>
+      <li><span class="tag new">new</span> <code>scripts/player_ai.gd</code> — <em>(Phase 3, optional)</em> role-based off-ball movement (striker/mid/def). May fold into <code>player.gd</code> instead.</li>
+      <li><span class="tag new">new</span> <code>specs/teammate-passing-control-switch.html</code> — this plan.</li>
+    </ul>
+  </section>
+
+  <!-- ===== IMPLEMENTATION PHASES ===== -->
+  <section id="phases">
+    <h2>Implementation Phases</h2>
+    <p><strong>IMPORTANT:</strong> Execute every phase and task step by step, in order, top to bottom.</p>
+    <p>Status markers: <code>[]</code> idle · <code>[wip]</code> in progress · <code>[x]</code> complete · <code>[f]</code> failed. All start as <code>[]</code>; the Build Plan workflow updates them as it works.</p>
+
+    <!-- ============ PHASE 1 ============ -->
+    <div class="phase">
+      <h3><code class="status">[x]</code> Phase 1: Multi-player foundation + manual control switch</h3>
+      <p>Make players reusable and give the human a single "controlled" player that <code>Tab</code> can cycle. No passing yet — this phase proves the seam: input gating, the director, and camera retargeting all work with more than one body on the pitch.</p>
+
+      <h4>1. Extract the player into a reusable scene</h4>
+      <ul class="checklist">
+        <li><code class="status">[]</code> Create <code>scenes/player.tscn</code> from the existing <code>Player</code> subtree (CharacterBody3D + <code>StickMan</code> mesh/Skeleton + <code>AnimationTree</code> + <code>CollisionShape</code> + <code>player.gd</code>).</li>
+        <li><code class="status">[]</code> Confirm the externalized animation library (<code>assets/animations/stickman_anims.res</code>) still resolves from the instanced scene (shared resource — should just work).</li>
+        <li><code class="status">[]</code> Add <code>Player</code> + every player to a Godot group <code>"players"</code> so the director can discover them without hard paths.</li>
+      </ul>
+
+      <h4>2. Refactor <code>player.gd</code> for gated control</h4>
+      <ul class="checklist">
+        <li><code class="status">[]</code> Add exports: <code>@export var is_human := false</code>, <code>@export var team := 0</code>, <code>@export var role := 0</code> (enum Striker/Mid/Def for later).</li>
+        <li><code class="status">[]</code> Read arrow-key input <em>only</em> when <code>is_human</code>; otherwise zero the input vector (stand still for now).</li>
+        <li><code class="status">[]</code> Replace the hard <code>get_node_or_null("../Ball")</code> with a lookup via group/autoload: <code>ball = get_tree().get_first_node_in_group("ball")</code> (tag the ball into a <code>"ball"</code> group).</li>
+        <li><code class="status">[]</code> Steer the ball only when <code>Game.possessor == self</code> (not merely in range), so idle teammates never grab it.</li>
+        <li><code class="status">[]</code> Register with the director in <code>_ready()</code>: <code>Game.register(self)</code>.</li>
+      </ul>
+
+      <h4>3. Create the <code>GameDirector</code> autoload</h4>
+      <ul class="checklist">
+        <li><code class="status">[]</code> New <code>scripts/game_director.gd</code> (autoload name <code>Game</code>): holds <code>players: Array</code>, <code>controlled</code>, <code>possessor</code>, <code>pending_receiver</code>, <code>ball</code>, <code>camera</code>.</li>
+        <li><code class="status">[]</code> <code>register(p)</code> appends to <code>players</code>; first human registered becomes <code>controlled</code>.</li>
+        <li><code class="status">[]</code> <code>set_controlled(p)</code>: clear old <code>is_human</code>, set new <code>is_human=true</code>, retarget camera, update <code>controlled</code>.</li>
+        <li><code class="status">[]</code> <code>cycle_controlled()</code>: switch to the next same-team player (for manual <code>Tab</code> testing).</li>
+        <li><code class="status">[]</code> Each <code>_physics_process</code>: set <code>possessor</code> = <code>controlled</code> if it is within its <code>possess_range</code> of the ball, else <code>null</code>.</li>
+        <li><code class="status">[]</code> Listen for <code>switch_player</code> action → <code>cycle_controlled()</code>.</li>
+      </ul>
+
+      <h4>4. Runtime camera retargeting</h4>
+      <ul class="checklist">
+        <li><code class="status">[]</code> In <code>chase_camera.gd</code> expose the target as a settable node; on <code>set_controlled</code> the director sets <code>camera.target = new_player</code> (damping already glides the move — no snap).</li>
+        <li><code class="status">[]</code> Director discovers the camera once (group <code>"chase_camera"</code> or exported path) instead of a hard path.</li>
+      </ul>
+
+      <h4>5. Input action + scene wiring</h4>
+      <ul class="checklist">
+        <li><code class="status">[]</code> Add input action <code>switch_player</code> (default <code>Tab</code> / <code>KEY_TAB</code>) to <code>project.godot</code>.</li>
+        <li><code class="status">[]</code> Register the <code>GameDirector</code> autoload in <code>project.godot</code>.</li>
+        <li><code class="status">[]</code> In <code>stickman_ground.tscn</code>: replace embedded Player with a <code>player.tscn</code> instance (<code>is_human=true</code>), add 2 teammate instances (<code>is_human=false</code>, same <code>team</code>) at fixed home positions; tag the ball into group <code>"ball"</code>.</li>
+      </ul>
+
+      <h4>6. Testing Strategy</h4>
+      <p>Validate via the Godot MCP: compile the scripts, play the main scene, and use <code>capture_frames</code> while injecting <code>Tab</code> and arrow keys to confirm control + camera follow the switch and idle players stay put.</p>
+      <ul class="checklist">
+        <li><code class="status">[]</code> <code>validate_script player.gd</code> &amp; <code>game_director.gd</code> — both compile.</li>
+        <li><code class="status">[]</code> <code>play_scene main</code> + <code>simulate_key KEY_TAB</code> — controlled player changes (capture_frames shows camera reframe).</li>
+        <li><code class="status">[]</code> <code>simulate_key</code> arrows — only the controlled player moves; teammates stand.</li>
+      </ul>
+      <div class="loop">
+        🔁 <strong>Do not exit this phase until every box above is checked.</strong>
+        If any command fails, fix the cause and re-run — loop until all pass.
+      </div>
+    </div>
+
+    <!-- ============ PHASE 2 ============ -->
+    <div class="phase">
+      <h3><code class="status">[x]</code> Phase 2: Passing &amp; auto control-switch on receive</h3>
+      <p>The core feature. The human aims roughly at a teammate, presses pass, the ball travels, and the instant the teammate gains possession the director hands them control.</p>
+
+      <figure>
+        <!-- {{PHASE_IMAGE: sequence — (1) controlled player faces teammate, (2) ball impulse arcs along ground to teammate, (3) teammate gains possession and turns amber as control transfers; three-step minimal flow}} -->
+        <div class="placeholder">PHASE_IMAGE — aim → travel → switch on receive (image skipped)</div>
+        <figcaption>Pass lifecycle: pick target in a forward cone → ground impulse → control flips when the receiver gains possession.</figcaption>
+      </figure>
+
+      <h4>1. Pass input + target selection</h4>
+      <ul class="checklist">
+        <li><code class="status">[]</code> Add input action <code>pass</code> (default <code>KEY_E</code>) to <code>project.godot</code>.</li>
+        <li><code class="status">[]</code> <code>Game.best_pass_target(from)</code>: among same-team players except <code>from</code>, score by alignment to <code>from</code>'s forward (<code>dir_to_mate.dot(fwd)</code>) within a max cone angle; tiebreak nearest; fallback to plain nearest if the cone is empty.</li>
+      </ul>
+
+      <h4>2. Execute the pass</h4>
+      <ul class="checklist">
+        <li><code class="status">[]</code> On <code>pass</code> press (human, has possession): get <code>target = Game.best_pass_target(self)</code>; if none, fall back to the existing <code>kick</code> (shoot).</li>
+        <li><code class="status">[]</code> Impulse the ball along the ground toward the target: <code>dir = (target.pos - ball.pos)</code> flattened; <code>force = clamp(dist * pass_gain, pass_min, pass_max)</code>; small <code>UP * pass_lift</code> so it stays a ground pass.</li>
+        <li><code class="status">[]</code> Set passer <code>kick_timer</code> lockout (so the passer can't instantly re-grab) and call <code>Game.begin_pass(target)</code>.</li>
+        <li><code class="status">[]</code> Fire a pass animation: reuse the existing <code>shot</code> OneShot in v1; <em>(optional)</em> import <code>Soccer Pass.fbx</code> as a dedicated <code>pass</code> OneShot.</li>
+      </ul>
+
+      <h4>3. Possession arbitration &amp; the switch</h4>
+      <ul class="checklist">
+        <li><code class="status">[]</code> <code>Game.begin_pass(target)</code> sets <code>pending_receiver = target</code>; the passer keeps control while the ball is in flight.</li>
+        <li><code class="status">[]</code> Each frame, if <code>pending_receiver</code> is set and the ball is within <code>pending_receiver.possess_range</code>: <code>set_controlled(pending_receiver)</code>, set <code>possessor = pending_receiver</code>, clear <code>pending_receiver</code>, lock out the old passer briefly.</li>
+        <li><code class="status">[]</code> Guarantee a single steerer: only <code>possessor</code> runs the dribble-steer block; everyone else leaves the ball to physics.</li>
+        <li><code class="status">[]</code> On ball respawn (<code>ball.gd</code>) or a long pending timeout, clear <code>pending_receiver</code> and <code>possessor</code>.</li>
+      </ul>
+
+      <h4>4. Testing Strategy</h4>
+      <p>Play the scene, drive the human near the ball, aim at a teammate, and pass; confirm via <code>capture_frames</code> that the ball travels, control + camera transfer on receive, and a return pass works.</p>
+      <ul class="checklist">
+        <li><code class="status">[]</code> <code>validate_script</code> — player + director compile.</li>
+        <li><code class="status">[]</code> Possess ball → press <code>pass</code> → ball travels toward the aligned teammate (capture_frames).</li>
+        <li><code class="status">[]</code> On receive, the controlled player + camera switch to the teammate; passer goes idle.</li>
+        <li><code class="status">[]</code> Pass back to confirm it is symmetric; bad pass (no teammate in cone) shoots instead of crashing.</li>
+      </ul>
+      <div class="loop">
+        🔁 <strong>Do not exit this phase until every box above is checked.</strong>
+        If any command fails, fix the cause and re-run — loop until all pass.
+      </div>
+    </div>
+
+    <!-- ============ PHASE 3 ============ -->
+    <div class="phase">
+      <h3><code class="status">[x]</code> Phase 3: Roles &amp; AI movement (additive, future)</h3>
+      <p>Now that control + possession are clean seams, layer off-ball behavior. Kept deliberately light — this is where complexity grows later, one role at a time.</p>
+
+      <h4>1. Roles &amp; formation</h4>
+      <ul class="checklist">
+        <li><code class="status">[]</code> Define <code>enum Role {STRIKER, MID, DEF}</code> and a per-team formation table of home positions (relative to attacking direction).</li>
+        <li><code class="status">[]</code> <code>Game.home_position(player)</code> returns the player's formation slot.</li>
+      </ul>
+
+      <h4>2. Off-ball movement</h4>
+      <ul class="checklist">
+        <li><code class="status">[]</code> When a player is neither <code>controlled</code> nor <code>possessor</code>, steer toward a target: striker pushes up-field, defender holds the line, midfielder supports near the ball.</li>
+        <li><code class="status">[]</code> Receiver lead: after <code>begin_pass</code>, the pending receiver auto-runs to meet the predicted ball point instead of standing still.</li>
+        <li><code class="status">[]</code> Feed the same locomotion/dribble blendspace so AI players animate like the human one.</li>
+      </ul>
+
+      <h4>3. Testing Strategy</h4>
+      <p>Visual observation over several seconds via <code>capture_frames</code>: AI players hold formation, drift to support, and the receiver moves to collect a pass.</p>
+      <ul class="checklist">
+        <li><code class="status">[]</code> <code>play_scene</code> + capture_frames over ~3s — idle AI returns toward home positions.</li>
+        <li><code class="status">[]</code> Pass to a teammate — receiver visibly moves to meet the ball.</li>
+      </ul>
+      <div class="loop">
+        🔁 <strong>Do not exit this phase until every box above is checked.</strong>
+        If any command fails, fix the cause and re-run — loop until all pass.
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== GLOBAL VALIDATION ===== -->
+  <section id="validation">
+    <h2>Validation Commands</h2>
+    <p>Execute these to validate the whole plan (Phases 1–2 are the must-ship core; Phase 3 is additive):</p>
+    <ul class="checklist">
+      <li><code class="status">[]</code> <code>validate_script player.gd</code>, <code>game_director.gd</code> — all compile clean.</li>
+      <li><code class="status">[]</code> <code>play_scene main</code> — scene runs with no errors in <code>get_editor_errors</code>.</li>
+      <li><code class="status">[]</code> <code>Tab</code> cycles control; camera + input follow the controlled player.</li>
+      <li><code class="status">[]</code> <code>pass</code> sends the ball to a teammate and control transfers on receive.</li>
+      <li><code class="status">[]</code> Only one player ever steers the ball (no tug-of-war / vibration).</li>
+    </ul>
+    <div class="loop">
+      🔁 <strong>The plan is not complete until every box is checked and every command passes. If a step is impossible, mark it <code>[f]</code> and move on if possible.</strong>
+    </div>
+  </section>
+
+  <!-- ===== NOTES ===== -->
+  <section id="notes">
+    <h2>Notes</h2>
+
+    <h3>Key design decisions</h3>
+    <details open>
+      <summary>Switch control on <em>receive</em>, not on <em>pass</em></summary>
+      <p class="qa-answer">The user said control switches "once the ball has been passed to a player" — i.e. when the teammate <em>has</em> the ball. So the passer keeps control during ball flight; the director flips control the frame the ball enters the receiver's <code>possess_range</code>. This also degrades gracefully: a bad pass that never reaches anyone simply leaves control with the passer (pending receiver times out). A <code>switch_on_pass</code> toggle can be added later for a FIFA-style "control the receiver immediately" feel.</p>
+    </details>
+    <details>
+      <summary>One arbiter as an autoload (<code>GameDirector</code>) vs. a Main-scene node</summary>
+      <p class="qa-answer">An autoload (<code>Game</code>) is reachable from every player without node paths and survives scene structure changes — ideal for a global "who controls what" fact. Risk: it is global singleton state. Mitigation: keep it tiny (registry + control/possession refs + a couple methods). If multi-scene/menu flow appears later, it can become a normally-instanced node under Main with the same API.</p>
+    </details>
+    <details>
+      <summary>Single-possessor steering kills the tug-of-war</summary>
+      <p class="qa-answer">The current "anyone in range steers the ball" rule does not scale to teams. Gating the steer on <code>Game.possessor == self</code> guarantees exactly one controller per frame, preventing the RigidBody from being yanked toward two players (which would re-introduce the vibration the layer-separation fix already solved). See [[famer-soccer-game]] possession notes.</p>
+    </details>
+    <details>
+      <summary>Pass targeting: forward cone, nearest tiebreak, shoot fallback</summary>
+      <p class="qa-answer">Aim model is intentionally dumb for v1: score teammates by alignment to the passer's facing within a cone, pick the nearest of those, and if the cone is empty fall back to a straight shot (existing <code>kick</code>). Manual aim (face the teammate) keeps the human in control. Lead/anticipation passes belong to Phase 3 with receiver movement.</p>
+    </details>
+
+    <h3>Architecture sketch</h3>
+    <pre><code>GameDirector (autoload "Game")
+  players[]          # all PlayerCharacters, by team/role
+  controlled         # the one human-driven player  (amber)
+  possessor          # the one allowed to steer the ball (usually == controlled)
+  pending_receiver   # set during a pass; switch target on receive
+  ball, camera
+
+  register(p)              set_controlled(p)        cycle_controlled()
+  begin_pass(target)       best_pass_target(from)   home_position(p)  # P3
+
+PlayerCharacter (player.tscn + player.gd)
+  is_human, team, role
+  _physics_process:
+    if is_human: read input        else: AI/idle (P3)
+    if Game.possessor == self: steer ball
+    on "pass":  Game.begin_pass(Game.best_pass_target(self))
+    on "kick":  shoot (also the pass fallback)</code></pre>
+
+    <h3>Edge cases to keep in mind</h3>
+    <table>
+      <tr><th>Case</th><th>Handling</th></tr>
+      <tr><td>No teammate in the cone</td><td>Fall back to a straight shot (<code>kick</code>).</td></tr>
+      <tr><td>Pass never arrives (intercept / bad weight)</td><td>Pending receiver times out → control stays with passer.</td></tr>
+      <tr><td>Passer re-grabs instantly</td><td><code>kick_timer</code> lockout on the passer prevents immediate re-possession.</td></tr>
+      <tr><td>Ball falls off pitch mid-pass</td><td><code>ball.gd</code> respawn clears <code>possessor</code> + <code>pending_receiver</code>.</td></tr>
+      <tr><td>Two players in range at once</td><td><code>pending_receiver</code> wins; otherwise the controlled player is possessor.</td></tr>
+      <tr><td>Camera jump on switch</td><td>Existing exponential damping glides; no teleport.</td></tr>
+    </table>
+
+    <p class="legend"><span class="controlled">●</span> controlled (human) &nbsp; <span class="teammate">●</span> teammate (same team) &nbsp; — no new dependencies; pure Godot 4.7. Reuses the dribble blendspace and <code>shot</code> OneShot already built for [[famer-soccer-game]]; optional <code>Soccer Pass.fbx</code> import follows the same flatten workflow from the <code>godot-character-movement</code> skill.</p>
+
+    <h3>Future work (beyond Phase 3)</h3>
+    <ul>
+      <li>Opponent team: marking, pressure, interceptions (a pass can be cut out).</li>
+      <li>Pass weight UI / power meter; lofted vs ground pass; through-balls.</li>
+      <li>Stamina, first-touch traps (the deferred <code>receive</code>/<code>stall</code> clips), and the knockdown chain.</li>
+      <li>Score/HUD showing the controlled player + team.</li>
+    </ul>
+  </section>
+
+  <!-- ===== AMENDMENTS ===== -->
+  <section id="amendments">
+    <h2>Amendments</h2>
+    <details open>
+      <summary>2026-06-29 — Phases 1 &amp; 2 implemented and verified</summary>
+      <p>Built the core: <code>scripts/game_director.gd</code> (autoload <code>Game</code>), refactored <code>player.gd</code> (input gated on <code>is_human</code>, ball steered only when <code>Game.possessor == self</code>, ground <code>pass</code> action), <code>chase_camera.gd</code> + <code>ball.gd</code> joined groups <code>chase_camera</code>/<code>ball</code>, and added <code>pass</code> (E), <code>switch_player</code> (Tab) input actions plus the <code>Game</code> autoload to <code>project.godot</code>.</p>
+      <p><strong>Deviation:</strong> skipped the <code>player.tscn</code> PackedScene extraction (Phase 1, task 1). Instead the two teammates are in-scene duplicates of <code>Player</code> (<code>is_human=false</code>, same team). The group-based director discovers them identically, so the scene extraction is deferred until players must span multiple scenes — no functional difference for this milestone.</p>
+      <p><strong>Verified in-game:</strong> control starts on Player; walking onto the ball gives possession; pressing <code>E</code> passes to the forward teammate and control + camera transfer the instant they receive; return-pass target resolves back to the passer; <code>Tab</code> cycles control (Player → Teammate1 → Teammate2) with exactly one human and the camera following each switch.</p>
+      <p>Phase 3 (roles + off-ball AI movement) remains open.</p>
+    </details>
+    <details open>
+      <summary>2026-06-29 — Phase 3 (off-ball AI movement) implemented and verified</summary>
+      <p>Non-human players now steer toward a role-based support spot instead of standing still. <code>player.gd</code>: AI captures its spawn as <code>_home</code> (holds its Z lane); <code>_support_target()</code> advances/trails along <code>Game.attack_dir</code> (+X) with the ball by role — striker +5, mid 0, defender −7 — clamped to the pitch; <code>_ai_move_dir()</code> steers there with an <code>ai_arrive</code> deadzone (no jitter). The pending pass receiver instead runs straight at the ball (sprints) to collect it. Added <code>Game.attack_dir</code>; also gated the <code>kick</code> action on <code>is_human</code> so AI doesn't fire on the human's Space press.</p>
+      <p>Teammate roles assigned in-scene: Teammate1 = striker (0), Teammate2 = defender (2).</p>
+      <p><strong>Verified in-game:</strong> moving the ball up-field, the striker pushed forward with it (x 6→12) and the defender trailed behind (x −5→0), both holding their lateral lanes and settling without jitter. The remaining future work (opponent team, marking, interceptions) is unchanged.</p>
+    </details>
+  </section>
+
+</main>
+</body>
+</html>
